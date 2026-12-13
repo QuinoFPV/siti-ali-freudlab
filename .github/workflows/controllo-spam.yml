@@ -1,0 +1,32 @@
+# Ogni lunedì mattina controlla le pagine pubbliche dei siti WordPress
+# attuali, freudlab.it e ali-milano.it, in cerca di link spam nascosti
+# (come quelli trovati nel 2022–2025) e di autori nuovi.
+# Non usa password: legge solo ciò che vede un qualunque visitatore.
+# Se trova qualcosa, il controllo di quel sito "fallisce" e GitHub manda una
+# mail; il dettaglio è nel riepilogo dell'esecuzione, nella scheda Actions.
+# Si può lanciare anche a mano: Actions → Controllo anti-spam → Run workflow.
+name: Controllo anti-spam
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # lunedì, 7:00 ora italiana (8:00 d'estate)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controlla:
+    name: ${{ matrix.sito }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # se un sito ha problemi, l'altro viene controllato lo stesso
+      matrix:
+        sito: [freudlab, ali-milano]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/controllo-spam.mjs ${{ matrix.sito }}
